@@ -5,6 +5,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -70,5 +72,19 @@ public class UserController {
                     Map.of("message", exception.getMessage())
             );
         }
+    }
+
+    // Get Currently Authenticated User (Protected Endpoint)
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "message", "Authenticated successfully",
+                        "email", authentication.getName(),
+                        "role", authentication.getAuthorities()
+                )
+        );
     }
 }
