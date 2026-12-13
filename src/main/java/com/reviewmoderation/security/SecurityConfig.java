@@ -39,19 +39,33 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                // Public authentication endpoints
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register",
                     "/api/auth/login"
                 ).permitAll()
+
+                // Public Swagger documentation
+                .requestMatchers(
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**"
+                ).permitAll()
+
+                // All remaining endpoints require authentication
                 .anyRequest().authenticated()
             )
-            .exceptionHandling(exceptions -> exceptions
-    .authenticationEntryPoint(
-        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-    )
-)
 
+            // Return HTTP 401 for unauthenticated requests
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint(
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+                )
+            )
+
+            // Add JWT filter before Spring Security authentication
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
