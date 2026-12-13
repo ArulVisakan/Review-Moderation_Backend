@@ -1,57 +1,33 @@
 # Review Moderation Backend
 
-A secure backend authentication system for a Review Moderation Platform, built using **Spring Boot, Spring Security, MongoDB, and JSON Web Tokens (JWT)**.
+A RESTful backend application built using **Spring Boot, Spring Security, MongoDB, and JWT**. The project provides user authentication and protected API endpoints as the foundation for a Review Moderation Platform.
 
-The application provides user registration, login, password encryption, and token-based authentication to protect backend endpoints.
+## Tech Stack
 
-## Project Overview
-
-The Review Moderation Backend is designed to provide the authentication foundation for a Review Moderation Platform.
-
-Users can create accounts, log in using their credentials, and access protected endpoints using JWT authentication.
-
-The application uses MongoDB to store user information, BCrypt to securely hash passwords, and Spring Security to manage authentication and authorization at the request level.
-
-## Features
-
-- User Registration
-- User Login
-- Password Hashing using BCrypt
-- JWT Token Generation
-- JWT Token Validation
-- Stateless Authentication
-- Protected REST API Endpoints
-- Authentication Status Verification
-- User Role Assignment
-- Unauthorized Request Handling
-
-## Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| Java 21 | Backend programming language |
-| Spring Boot 4.2.0 | Backend application framework |
-| Spring Web | REST API development |
-| Spring Security | Application security |
-| Spring Data MongoDB | Database integration |
-| MongoDB | NoSQL database |
-| JWT (JJWT 0.13.0) | Token-based authentication |
-| BCrypt | Password hashing |
-| Maven | Dependency management and build tool |
+- Java 21
+- Spring Boot 4.2.0
+- Maven
+- Spring Web
+- Spring Data MongoDB
+- Spring Security
+- JSON Web Token (JWT)
+- BCrypt Password Hashing
+- Swagger UI / OpenAPI
+- MongoDB
 
 ## Project Structure
 
 ```text
-Review-Moderation-Backend/
-│
-├── .mvn/
-│   └── wrapper/
+review-moderation-platform/
 │
 ├── src/
 │   ├── main/
 │   │   ├── java/
 │   │   │   └── com/
 │   │   │       └── reviewmoderation/
+│   │   │           │
+│   │   │           ├── config/
+│   │   │           │   └── OpenApiConfig.java
 │   │   │           │
 │   │   │           ├── controller/
 │   │   │           │   └── UserController.java
@@ -83,143 +59,43 @@ Review-Moderation-Backend/
 │   └── test/
 │
 ├── .gitignore
-├── .gitattributes
 ├── mvnw
 ├── mvnw.cmd
-└── pom.xml
+├── pom.xml
+└── README.md
 ```
 
-## Application Architecture
+## Implemented Features
 
-The application follows a layered architecture.
+### 1. User Authentication
 
-### 1. Controller Layer
+- User registration.
+- User login.
+- Password hashing using BCrypt.
+- JWT token generation.
+- JWT token validation.
+- Protected API endpoints.
+- Stateless authentication using Spring Security.
 
-Handles incoming HTTP requests and returns appropriate HTTP responses.
+### 2. Swagger API Documentation
 
-- `UserController.java`
+Swagger UI is configured for API documentation and testing.
 
-### 2. Service Layer
+- Interactive API documentation.
+- JWT Bearer authentication support.
+- Ability to test protected endpoints using an access token.
 
-Contains the business logic for user registration, login, password verification, and authentication-related operations.
+## Authentication API Endpoints
 
-- `UserService.java`
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Authenticate a user and generate JWT |
+| GET | `/api/auth/me` | Get the currently authenticated user's details |
 
-### 3. Repository Layer
+### Register User
 
-Communicates with MongoDB to store and retrieve user information.
-
-- `UserRepository.java`
-
-### 4. Model Layer
-
-Defines the user data structure and available user roles.
-
-- `User.java`
-- `UserRole.java`
-
-### 5. DTO Layer
-
-Defines the request objects used by authentication APIs.
-
-- `RegisterRequest.java`
-- `LoginRequest.java`
-
-### 6. Security Layer
-
-Handles JWT generation, validation, request filtering, and Spring Security configuration.
-
-- `JwtService.java`
-- `JwtAuthenticationFilter.java`
-- `SecurityConfig.java`
-
-## Authentication Workflow
-
-The application uses JWT-based stateless authentication.
-
-### User Registration
-
-1. The user submits registration details.
-2. The controller receives the request.
-3. The service checks and processes the user information.
-4. The password is hashed using BCrypt.
-5. The user information is stored in MongoDB.
-6. A successful registration response is returned.
-
-### User Login
-
-1. The user submits their email and password.
-2. The service retrieves the user from MongoDB.
-3. The submitted password is verified against the stored BCrypt hash.
-4. If the credentials are valid, a JWT is generated.
-5. The token is returned to the client.
-
-### JWT Authentication
-
-1. The client sends the JWT in the Authorization header.
-2. The JWT authentication filter intercepts the request.
-3. The token is validated using the JWT service.
-4. If valid, the user's authentication information is added to the Spring Security context.
-5. The protected endpoint is accessed.
-
-### Authentication Flow
-
-```text
-       Client
-          |
-          v
-    User Registration
-          |
-          v
-      MongoDB
-          |
-          v
-       User Login
-          |
-          v
-   Verify Credentials
-          |
-          v
-     Generate JWT
-          |
-          v
-   Return JWT Token
-          |
-          v
-  Client Sends JWT Token
-          |
-          v
- JWT Authentication Filter
-          |
-          v
-    Validate JWT Token
-          |
-     +----+----+
-     |         |
-   Valid     Invalid
-     |         |
-     v         v
- Protected   HTTP 401
- Endpoint    Unauthorized
-```
-
-## REST API Endpoints
-
-Base URL:
-
-```text
-http://localhost:8080
-```
-
-### 1. User Registration
-
-**Endpoint:** `/api/auth/register`
-
-**Method:** `POST`
-
-**Access:** Public
-
-Registers a new user in the application.
+**Endpoint:** `POST /api/auth/register`
 
 Example request:
 
@@ -231,23 +107,9 @@ Example request:
 }
 ```
 
-Example successful response:
+### Login
 
-```json
-{
-  "message": "User registered successfully"
-}
-```
-
-### 2. User Login
-
-**Endpoint:** `/api/auth/login`
-
-**Method:** `POST`
-
-**Access:** Public
-
-Authenticates an existing user and generates a JWT token.
+**Endpoint:** `POST /api/auth/login`
 
 Example request:
 
@@ -258,117 +120,29 @@ Example request:
 }
 ```
 
-Example successful response:
+A successful login returns a JWT access token.
 
-```json
-{
-  "message": "Login successful",
-  "token": "<JWT_TOKEN>"
-}
-```
+### Get Authenticated User
 
-### 3. Get Current Authenticated User
+**Endpoint:** `GET /api/auth/me`
 
-**Endpoint:** `/api/auth/me`
+Requires a valid JWT Bearer token.
 
-**Method:** `GET`
+## Environment Configuration
 
-**Access:** Protected
+The application uses environment variables to keep database connection details and JWT secrets outside the source code.
 
-Returns the currently authenticated user's information.
+### MongoDB Configuration
 
-Request header:
-
-```http
-Authorization: Bearer <JWT_TOKEN>
-```
-
-Example successful response:
-
-```json
-{
-  "message": "Authenticated successfully",
-  "email": "test@example.com",
-  "role": [
-    {
-      "authority": "ROLE_USER"
-    }
-  ]
-}
-```
-
-### HTTP Status Codes
-
-| Status Code | Description |
-|---|---|
-| 200 OK | Request successful |
-| 201 Created | Resource created, where applicable |
-| 401 Unauthorized | Missing or invalid authentication |
-| 409 Conflict | Registration conflict or registration error |
-
-## Database Configuration
-
-The application uses MongoDB as its database.
-
-The database connection is configured through an environment variable instead of storing database credentials directly in the source code.
-
-Example local MongoDB configuration:
-
-```text
-mongodb://localhost:27017/review_moderation
-```
-
-The application uses the following database:
-
-```text
-Database: review_moderation
-```
-
-User information is stored in MongoDB through Spring Data MongoDB repositories.
-
-## Environment Variables
-
-The application requires the following environment variables:
-
-| Variable | Description |
-|---|---|
-| `MONGODB_URI` | MongoDB connection string |
-| `JWT_SECRET` | Secret key used for JWT signing and validation |
-
-These values should not be committed to GitHub.
-
-## Installation and Setup
-
-### Prerequisites
-
-Install the following:
-
-- Java 21 or later
-- MongoDB Community Server or an accessible MongoDB instance
-- Git
-- Visual Studio Code or IntelliJ IDEA
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/ArulVisakan/Review-Moderation_Backend.git
-```
-
-### Step 2: Navigate to the Project
-
-```bash
-cd Review-Moderation_Backend
-```
-
-### Step 3: Configure Environment Variables
-
-For Windows PowerShell, configure the MongoDB connection:
+Set the MongoDB connection URI:
 
 ```powershell
 $env:MONGODB_URI = "mongodb://localhost:27017/review_moderation"
 ```
 
-Generate a secure JWT secret:
+### JWT Secret Configuration
+
+Generate a secure secret using PowerShell:
 
 ```powershell
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -378,111 +152,92 @@ $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 $rng.Dispose()
 ```
 
-Keep the same JWT secret while you want previously issued tokens to remain valid.
+The application reads these values from `application.properties`:
 
-For a MongoDB Atlas connection, use your Atlas connection string as the value of `MONGODB_URI`.
+```properties
+spring.application.name=review-moderation-platform
+spring.mongodb.uri=${MONGODB_URI}
+jwt.secret=${JWT_SECRET}
+```
 
-### Step 4: Run the Application
+**Important:** Never commit database credentials, JWT secrets, or other sensitive environment variables to GitHub.
 
-On Windows:
+## Running the Application
+
+### Prerequisites
+
+- Java 21 or later
+- MongoDB running locally or an accessible MongoDB instance
+- Git
+
+### Steps
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/ArulVisakan/Review-Moderation_Backend.git
+```
+
+2. Navigate to the project directory.
+
+3. Configure the MongoDB URI and JWT secret environment variables.
+
+4. Run the application using Maven Wrapper:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Alternatively, on Linux or macOS:
-
-```bash
-./mvnw spring-boot:run
-```
-
-The application starts at:
+5. The backend runs at:
 
 ```text
 http://localhost:8080
 ```
 
-## Running Tests
+## Swagger UI
 
-Execute the following command to clean, compile, and run the project's tests:
+Open the following URL after starting the application:
 
-**Windows:**
+[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 
-```powershell
-.\mvnw.cmd clean test
-```
+To test protected endpoints:
 
-**Linux/macOS:**
+1. Register a user.
+2. Log in using the registered credentials.
+3. Copy the JWT returned by the login endpoint.
+4. Click the **Authorize** button in Swagger UI.
+5. Enter the token and authorize.
+6. Test the protected `/api/auth/me` endpoint.
 
-```bash
-./mvnw clean test
-```
+## Git Branching Strategy
 
-To package the application:
+The project uses feature branches to organize development.
 
-```powershell
-.\mvnw.cmd clean package
-```
-
-## Security Implementation
-
-The application implements the following security mechanisms:
-
-- BCrypt password hashing to avoid storing plain-text passwords.
-- JWT-based authentication for protected API requests.
-- HMAC-based JWT signing and signature validation.
-- Stateless session management.
-- Spring Security request authorization.
-- Environment-based configuration for sensitive values.
-- HTTP 401 responses for unauthenticated requests.
-
-JWT tokens are configured with a 24-hour expiration period.
-
-## GitHub Repository
-
-**Repository:** [Review-Moderation_Backend](https://github.com/ArulVisakan/Review-Moderation_Backend)
-
-**Current Development Branch:**
+Current authentication branch:
 
 ```text
 feature/user-authentication
 ```
 
-## Project Scope
+The `main` branch is kept separate from ongoing feature development.
 
-The current implementation focuses on the authentication foundation of the Review Moderation Platform.
+## Development Roadmap
 
-Implemented functionality:
+- [x] MongoDB configuration
+- [x] User model and repository
+- [x] User registration
+- [x] Password hashing
+- [x] User login
+- [x] JWT generation and validation
+- [x] Spring Security configuration
+- [x] Protected authentication endpoint
+- [x] Swagger UI configuration with JWT support
+- [ ] Role-based authorization (USER and MODERATOR)
+- [ ] Review management
+- [ ] Review moderation
+- [ ] User management
+- [ ] Backend validation and integration testing
 
-- User registration
-- User login
-- Password hashing
-- JWT generation and validation
-- Protected API access
-- Current authenticated user endpoint
+## Project Goal
 
-Review submission, review moderation, and other platform features are outside the scope of this authentication implementation.
-
-## Future Enhancements
-
-Potential future improvements include:
-
-- Role-based access control for different user types.
-- User profile management.
-- Refresh token implementation.
-- Input validation and improved exception handling.
-- Review management APIs.
-- Moderator-specific APIs.
-- Integration with a frontend application.
-
-## Author
-
-**Arul Visakan**
-
-BE Computer Science and Engineering
-
-GitHub: [@ArulVisakan](https://github.com/ArulVisakan)
-
----
-
-*Developed as part of a backend development project using Java Spring Boot and MongoDB.*
+The goal is to build a complete Review Moderation Platform backend that supports secure user authentication, role-based authorization, review submission, and moderator-driven review moderation.
