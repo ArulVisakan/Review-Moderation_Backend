@@ -1,243 +1,123 @@
 # Review Moderation Backend
 
-A RESTful backend application built using **Spring Boot, Spring Security, MongoDB, and JWT**. The project provides user authentication and protected API endpoints as the foundation for a Review Moderation Platform.
+A RESTful backend built with **Spring Boot 4.2.0, Spring Security, MongoDB Atlas, and JWT (Bearer + Refresh Token)**. It provides user authentication, role-based authorization (`USER` and `MODERATOR`), user management, and a full review submission and moderation workflow.
 
 ## Tech Stack
 
 - Java 21
 - Spring Boot 4.2.0
 - Maven
-- Spring Web
+- Spring Web MVC & Jakarta Validation
 - Spring Data MongoDB
-- Spring Security
-- JSON Web Token (JWT)
-- BCrypt Password Hashing
-- Swagger UI / OpenAPI
-- MongoDB
+- Spring Security & BCrypt Password Hashing
+- JSON Web Token (`jjwt` 0.13.0 — Access & Refresh tokens)
+- Swagger UI / OpenAPI (`springdoc-openapi-starter-webmvc-ui`)
 
-## Project Structure
+## MongoDB Atlas & Environment Setup
 
-```text
-review-moderation-platform/
-│
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/
-│   │   │       └── reviewmoderation/
-│   │   │           │
-│   │   │           ├── config/
-│   │   │           │   └── OpenApiConfig.java
-│   │   │           │
-│   │   │           ├── controller/
-│   │   │           │   └── UserController.java
-│   │   │           │
-│   │   │           ├── dto/
-│   │   │           │   ├── LoginRequest.java
-│   │   │           │   └── RegisterRequest.java
-│   │   │           │
-│   │   │           ├── model/
-│   │   │           │   ├── User.java
-│   │   │           │   └── UserRole.java
-│   │   │           │
-│   │   │           ├── repository/
-│   │   │           │   └── UserRepository.java
-│   │   │           │
-│   │   │           ├── security/
-│   │   │           │   ├── JwtAuthenticationFilter.java
-│   │   │           │   ├── JwtService.java
-│   │   │           │   └── SecurityConfig.java
-│   │   │           │
-│   │   │           ├── service/
-│   │   │           │   └── UserService.java
-│   │   │           │
-│   │   │           └── ReviewModerationPlatformApplication.java
-│   │   │
-│   │   └── resources/
-│   │       └── application.properties
-│   │
-│   └── test/
-│
-├── .gitignore
-├── mvnw
-├── mvnw.cmd
-├── pom.xml
-└── README.md
-```
-
-## Implemented Features
-
-### 1. User Authentication
-
-- User registration.
-- User login.
-- Password hashing using BCrypt.
-- JWT token generation.
-- JWT token validation.
-- Protected API endpoints.
-- Stateless authentication using Spring Security.
-
-### 2. Swagger API Documentation
-
-Swagger UI is configured for API documentation and testing.
-
-- Interactive API documentation.
-- JWT Bearer authentication support.
-- Ability to test protected endpoints using an access token.
-
-## Authentication API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Authenticate a user and generate JWT |
-| GET | `/api/auth/me` | Get the currently authenticated user's details |
-
-### Register User
-
-**Endpoint:** `POST /api/auth/register`
-
-Example request:
-
-```json
-{
-  "name": "Test User",
-  "email": "test@example.com",
-  "password": "Test@12345"
-}
-```
-
-### Login
-
-**Endpoint:** `POST /api/auth/login`
-
-Example request:
-
-```json
-{
-  "email": "test@example.com",
-  "password": "Test@12345"
-}
-```
-
-A successful login returns a JWT access token.
-
-### Get Authenticated User
-
-**Endpoint:** `GET /api/auth/me`
-
-Requires a valid JWT Bearer token.
-
-## Environment Configuration
-
-The application uses environment variables to keep database connection details and JWT secrets outside the source code.
-
-### MongoDB Configuration
-
-Set the MongoDB connection URI:
-
-```powershell
-$env:MONGODB_URI = "mongodb://localhost:27017/review_moderation"
-```
-
-### JWT Secret Configuration
-
-Generate a secure secret using PowerShell:
-
-```powershell
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$bytes = New-Object byte[] 32
-$rng.GetBytes($bytes)
-$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
-$rng.Dispose()
-```
-
-The application reads these values from `application.properties`:
+The application is pre-configured in [application.properties](src/main/resources/application.properties) to connect to your MongoDB Atlas cluster:
 
 ```properties
-spring.application.name=review-moderation-platform
-spring.mongodb.uri=${MONGODB_URI}
-jwt.secret=${JWT_SECRET}
+spring.mongodb.uri=${MONGODB_URI:mongodb+srv://arulvisakan0224_db_user:${DB_PASSWORD:}@placement.pbngqeb.mongodb.net/${MONGODB_DB:review_moderation}?retryWrites=true&w=majority&appName=placement}
 ```
 
-**Important:** Never commit database credentials, JWT secrets, or other sensitive environment variables to GitHub.
+### Option 1 — Local `.env` file (recommended, gitignored)
 
-## Running the Application
+Copy [.env.example](.env.example) to `.env` in the project root and set your password:
 
-### Prerequisites
-
-- Java 21 or later
-- MongoDB running locally or an accessible MongoDB instance
-- Git
-
-### Steps
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/ArulVisakan/Review-Moderation_Backend.git
+```properties
+DB_PASSWORD=your_real_mongodb_atlas_password
+MONGODB_DB=review_moderation
 ```
 
-2. Navigate to the project directory.
-
-3. Configure the MongoDB URI and JWT secret environment variables.
-
-4. Run the application using Maven Wrapper:
+### Option 2 — PowerShell environment variables
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+$env:DB_PASSWORD = "your_real_mongodb_atlas_password"
+$env:JWT_SECRET = "your_base64_256bit_secret"
 ```
 
-5. The backend runs at:
+> **Important:** `.env` and `application-local.properties` are gitignored. Never commit database passwords or production JWT secrets to GitHub.
 
-```text
-http://localhost:8080
+## Running the Backend
+
+```powershell
+mvn spring-boot:run
 ```
 
-## Swagger UI
+- **API Base URL:** `http://localhost:8080`
+- **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
 
-Open the following URL after starting the application:
+On first startup (when no `MODERATOR` exists in MongoDB), `ModeratorInitializer` seeds a default moderator account:
+- Email: `moderator@reviewmoderation.test` (override with `MODERATOR_EMAIL`)
+- Password: `Moderator@123` (override with `MODERATOR_PASSWORD`)
 
-[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+## API Endpoints
 
-To test protected endpoints:
+All responses use the standard envelopes:
+- **Success:** `{ "success": true, "message": "...", "data": ..., "timestamp": "..." }`
+- **Error:** `{ "success": false, "message": "...", "status": 400, "path": "...", "timestamp": "...", "errors": { ... } }`
 
-1. Register a user.
-2. Log in using the registered credentials.
-3. Copy the JWT returned by the login endpoint.
-4. Click the **Authorize** button in Swagger UI.
-5. Enter the token and authorize.
-6. Test the protected `/api/auth/me` endpoint.
+### Authentication (`/api/auth`)
 
-## Git Branching Strategy
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Register a new `USER` and receive access + refresh JWTs |
+| POST | `/api/auth/login` | Public | Authenticate user and receive access + refresh JWTs |
+| POST | `/api/auth/refresh` | Public | Exchange a valid `REFRESH` token for new tokens |
+| GET | `/api/auth/me` | Authenticated | Get currently authenticated user's profile |
 
-The project uses feature branches to organize development.
+### User Management (`/api/users`)
 
-Current authentication branch:
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/users/me` | Authenticated | Get current user's profile |
+| GET | `/api/users` | `MODERATOR` | Paginated list of users |
+| POST | `/api/users` | `MODERATOR` | Create a `USER` or `MODERATOR` |
+| GET | `/api/users/{id}` | `MODERATOR` | Get user by ID |
+| PUT | `/api/users/{id}` | `MODERATOR` | Update user's name and email |
+| PUT | `/api/users/{id}/role` | `MODERATOR` | Update user's role (`USER` / `MODERATOR`) |
+| PATCH | `/api/users/{id}/active` | `MODERATOR` | Activate or deactivate a user |
 
-```text
-feature/user-authentication
-```
+### Review Management (`/api/reviews`)
 
-The `main` branch is kept separate from ongoing feature development.
+Lifecycle: `DRAFT` → `PENDING` → (`FLAGGED`) → `APPROVED` / `REJECTED` → `archived` (with `deleted` soft-delete and embedded moderation `history`).
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/reviews/public` | Public | List approved, non-archived reviews (filterable by `category`, `rating`, `query`) |
+| POST | `/api/reviews` | Authenticated | Create a new `DRAFT` review |
+| GET | `/api/reviews` | Authenticated | Search/filter reviews (`USER` sees own; `MODERATOR` sees all non-deleted) |
+| GET | `/api/reviews/my` | Authenticated | Get logged-in user's reviews |
+| GET | `/api/reviews/by-user/{userId}` | Owner / `MODERATOR` | Get reviews created by a user |
+| GET | `/api/reviews/{id}` | Owner / `MODERATOR` / Public if `APPROVED` | Get single review |
+| PUT | `/api/reviews/{id}` | Creator | Update a `DRAFT` review |
+| POST | `/api/reviews/{id}/submit` | Creator | Submit a `DRAFT` review (`PENDING`) |
+| POST | `/api/reviews/{id}/flag` | Authenticated | Flag a `PENDING` or `APPROVED` review (`FLAGGED`) |
+| DELETE | `/api/reviews/{id}` | Creator (`DRAFT`) / `MODERATOR` | Soft-delete a review |
+
+### Moderation (`/api/moderation` — `MODERATOR` only)
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/api/moderation/dashboard` | `MODERATOR` | User & review status counts + recent users |
+| GET | `/api/moderation/queue` | `MODERATOR` | Paginated `PENDING` and `FLAGGED` reviews |
+| PATCH | `/api/moderation/reviews/{id}/assign/{moderatorId}` | `MODERATOR` | Assign a review to a moderator |
+| POST | `/api/moderation/reviews/{id}/approve` | `MODERATOR` | Approve a `PENDING` or `FLAGGED` review |
+| POST | `/api/moderation/reviews/{id}/reject` | `MODERATOR` | Reject a `PENDING` or `FLAGGED` review (requires `reason`) |
+| POST | `/api/moderation/reviews/{id}/archive` | `MODERATOR` | Archive an `APPROVED` or `REJECTED` review |
 
 ## Development Roadmap
 
-- [x] MongoDB configuration
+- [x] MongoDB Atlas configuration
 - [x] User model and repository
-- [x] User registration
-- [x] Password hashing
-- [x] User login
-- [x] JWT generation and validation
-- [x] Spring Security configuration
-- [x] Protected authentication endpoint
-- [x] Swagger UI configuration with JWT support
-- [ ] Role-based authorization (USER and MODERATOR)
-- [ ] Review management
-- [ ] Review moderation
-- [ ] User management
-- [ ] Backend validation and integration testing
-
-## Project Goal
-
-The goal is to build a complete Review Moderation Platform backend that supports secure user authentication, role-based authorization, review submission, and moderator-driven review moderation.
+- [x] User registration & login with BCrypt + `AuthenticationManager`
+- [x] Access & Refresh JWT generation and per-request MongoDB validation
+- [x] Spring Security configuration & `GlobalExceptionHandler`
+- [x] Swagger UI configuration with Bearer JWT support
+- [x] Role-based authorization (`USER` and `MODERATOR`)
+- [x] Review management (CRUD, submit, flag, search, soft delete)
+- [x] Review moderation (queue, assign, approve, reject, archive, audit history, dashboard)
+- [x] User management (list, create, update, role change, activate/deactivate)
+- [x] Backend validation and unit/MockMvc tests
