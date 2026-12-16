@@ -25,30 +25,39 @@ public class ModeratorBootstrap {
 
         return args -> {
             if (email.isBlank()) {
-                System.out.println("Moderator bootstrap skipped: email not configured.");
+                System.out.println(
+                        "Moderator bootstrap skipped: email not configured.");
                 return;
             }
 
-            if (userRepository.countByRole(UserRole.MODERATOR) > 0) {
-                System.out.println("Moderator already exists. Bootstrap skipped.");
-                return;
-            }
+            String normalizedEmail =
+                    email.trim().toLowerCase(Locale.ROOT);
 
-            String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-
-            User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+            User user = userRepository
+                    .findByEmailIgnoreCase(normalizedEmail)
                     .orElse(null);
 
             if (user != null) {
+
+                if (user.getRole() == UserRole.MODERATOR) {
+                    System.out.println(
+                            "Configured account is already a MODERATOR.");
+                    return;
+                }
+
                 user.setRole(UserRole.MODERATOR);
                 userRepository.save(user);
-                System.out.println("Existing account promoted to MODERATOR.");
+
+                System.out.println(
+                        "Configured account promoted to MODERATOR.");
                 return;
             }
 
             if (name.isBlank() || password.isBlank()) {
-                throw new IllegalStateException(
-                        "Moderator name and password are required to create a new account.");
+                System.out.println(
+                        "Moderator account not found. Name and password "
+                        + "are required to create it.");
+                return;
             }
 
             User moderator = new User(
@@ -59,7 +68,9 @@ public class ModeratorBootstrap {
             );
 
             userRepository.save(moderator);
-            System.out.println("Initial moderator account created successfully.");
+
+            System.out.println(
+                    "Initial moderator account created successfully.");
         };
     }
 }
