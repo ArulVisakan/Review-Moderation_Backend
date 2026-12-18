@@ -1,8 +1,6 @@
 # Review Moderation Platform – Backend
 
-A secure REST API for managing product reviews through a role-based moderation workflow. Built with Spring Boot, Spring Security, MongoDB Atlas, and JWT authentication.
-
-The backend supports user registration, login, review submission, review management, and moderator approval or rejection.
+A secure REST API for managing product reviews through a role-based moderation workflow. Built using Spring Boot, Spring Security, MongoDB Atlas, and JWT authentication.
 
 ## Live Application
 
@@ -14,11 +12,11 @@ The backend supports user registration, login, review submission, review managem
 
 ### Authentication and Security
 - User registration and login.
-- JWT-based authentication using access and refresh tokens.
+- JWT-based authentication.
+- Access and refresh token support.
 - BCrypt password hashing.
-- Role-based authorization with `USER` and `MODERATOR` roles.
+- Role-based authorization with USER and MODERATOR roles.
 - Protected API endpoints.
-- Token refresh support.
 
 ### User Features
 - Register and log in securely.
@@ -28,11 +26,11 @@ The backend supports user registration, login, review submission, review managem
 - Track review statuses and moderation decisions.
 
 ### Moderator Features
-- View the moderation dashboard.
+- View the moderation queue.
 - Access pending and flagged reviews.
 - Approve or reject submitted reviews.
 - Provide reasons for moderation decisions.
-- Manage users and review records.
+- Manage user and review records.
 
 ### Review Management
 - Review lifecycle: `DRAFT → PENDING → APPROVED / REJECTED`.
@@ -50,11 +48,11 @@ The backend supports user registration, login, review submission, review managem
 | Spring Security | Authentication and authorization |
 | Spring Data MongoDB | Database integration |
 | MongoDB Atlas | Cloud database |
-| JWT (JJWT 0.13.0) | Token-based authentication |
+| JJWT | JWT token management |
 | BCrypt | Password hashing |
-| Maven | Build and dependency management |
+| Maven | Build management |
 | Swagger / OpenAPI | API documentation |
-| Docker | Deployment |
+| Docker | Containerization |
 | Render | Backend hosting |
 
 ## Project Structure
@@ -75,8 +73,6 @@ Review-Moderation_Backend/
 │   │   └── resources/
 │   │       └── application.properties
 │   └── test/
-├── .env.example
-├── .gitignore
 ├── Dockerfile
 ├── mvnw
 ├── mvnw.cmd
@@ -86,7 +82,7 @@ Review-Moderation_Backend/
 
 ## API Endpoints
 
-All protected endpoints require a valid JWT access token in the Authorization header:
+Protected endpoints require a valid JWT access token:
 
 ```http
 Authorization: Bearer <access_token>
@@ -124,7 +120,7 @@ Authorization: Bearer <access_token>
 | GET | `/api/reviews/by-user/{userId}` | View reviews by user |
 | GET | `/api/reviews/{id}` | Get a review |
 | PUT | `/api/reviews/{id}` | Update a draft review |
-| POST | `/api/reviews/{id}/submit` | Submit a review for moderation |
+| POST | `/api/reviews/{id}/submit` | Submit for moderation |
 | POST | `/api/reviews/{id}/flag` | Flag a review |
 | DELETE | `/api/reviews/{id}` | Soft-delete a review |
 
@@ -159,25 +155,32 @@ cd Review-Moderation_Backend
 
 ### 2. Configure environment variables
 
-Copy `.env.example` to `.env` and configure your MongoDB Atlas credentials.
+The application reads configuration from `application.properties` and operating-system environment variables.
 
-Example:
+Configure the following variables before starting the application:
 
-```properties
-DB_PASSWORD=your_mongodb_atlas_password
-MONGODB_DB=review_moderation
-JWT_SECRET=your_base64_encoded_256_bit_secret
-```
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string (if using the URI override) |
+| `DB_PASSWORD` | MongoDB password used by the configured URI fallback |
+| `MONGODB_DB` | Database name |
+| `JWT_SECRET` | Secret used for JWT signing |
 
-Alternatively, configure the variables in PowerShell:
+For Windows PowerShell, configure them as follows:
 
 ```powershell
-$env:DB_PASSWORD="your_mongodb_atlas_password"
+$env:DB_PASSWORD="your_mongodb_password"
 $env:MONGODB_DB="review_moderation"
-$env:JWT_SECRET="your_base64_encoded_256_bit_secret"
+$env:JWT_SECRET="your_base64_encoded_jwt_secret"
 ```
 
-Use your own MongoDB Atlas credentials and a secure JWT secret. Never commit `.env` or production secrets to GitHub.
+If you use a complete MongoDB connection URI instead of the configured fallback:
+
+```powershell
+$env:MONGODB_URI="your_mongodb_connection_uri"
+```
+
+Use the variable required by your actual `application.properties` configuration. Do not publish real credentials, MongoDB URIs, or JWT secrets.
 
 ### 3. Run the application
 
@@ -193,13 +196,69 @@ On Windows PowerShell:
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
+## Environment Configuration
+
+Production environment variables are configured in the Render dashboard.
+
+The deployed application uses MongoDB Atlas for persistent data storage and a JWT secret for token signing.
+
+The frontend origin is configured through:
+
+```properties
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,https://review-moderation-frontend.vercel.app
+```
+
+This value is configured as an environment variable on the deployment platform.
+
 ## Deployment
 
 The backend is deployed on **Render** using Docker and connects to MongoDB Atlas.
 
-Production configuration is supplied through environment variables rather than committing sensitive credentials to the repository.
+- Docker is used to build and run the backend.
+- Environment variables provide deployment-specific configuration.
+- MongoDB Atlas stores application data.
+- Render hosts the production REST API.
+
+## Application Workflow
+
+```text
+USER Registration / Login
+          |
+          v
+      Create Review
+          |
+          v
+   Submit for Moderation
+          |
+          v
+     Moderator Queue
+          |
+       /     \
+      v       v
+   Approve   Reject
+      |       |
+      v       v
+  APPROVED  REJECTED
+          |
+          v
+ USER Views Final Status
+```
 
 ## Security Notes
 
 - Passwords are hashed using BCrypt.
-- Protected endpoints require JWT authentication
+- Protected endpoints require JWT authentication.
+- Role-based access controls restrict moderator operations.
+- Database credentials and JWT secrets must remain private.
+- Never commit production `.env` files or secrets to GitHub.
+- Moderator accounts should be provisioned through controlled administrative configuration.
+
+## Author
+
+**Arul Visakan**
+
+GitHub: https://github.com/ArulVisakan
+
+## License
+
+This project was developed for educational and full-stack development purposes.
