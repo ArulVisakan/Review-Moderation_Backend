@@ -1,123 +1,205 @@
-# Review Moderation Backend
+# Review Moderation Platform – Backend
 
-A RESTful backend built with **Spring Boot 4.2.0, Spring Security, MongoDB Atlas, and JWT (Bearer + Refresh Token)**. It provides user authentication, role-based authorization (`USER` and `MODERATOR`), user management, and a full review submission and moderation workflow.
+A secure REST API for managing product reviews through a role-based moderation workflow. Built with Spring Boot, Spring Security, MongoDB Atlas, and JWT authentication.
 
-## Tech Stack
+The backend supports user registration, login, review submission, review management, and moderator approval or rejection.
 
-- Java 21
-- Spring Boot 4.2.0
-- Maven
-- Spring Web MVC & Jakarta Validation
-- Spring Data MongoDB
-- Spring Security & BCrypt Password Hashing
-- JSON Web Token (`jjwt` 0.13.0 — Access & Refresh tokens)
-- Swagger UI / OpenAPI (`springdoc-openapi-starter-webmvc-ui`)
+## Live Application
 
-## MongoDB Atlas & Environment Setup
+- **Frontend:** https://review-moderation-frontend.vercel.app/login
+- **Backend:** https://review-moderation-backend.onrender.com
+- **Swagger API Documentation:** https://review-moderation-backend.onrender.com/swagger-ui/index.html
 
-The application is pre-configured in [application.properties](src/main/resources/application.properties) to connect to your MongoDB Atlas cluster:
+## Features
 
-```properties
-spring.mongodb.uri=${MONGODB_URI:mongodb+srv://arulvisakan0224_db_user:${DB_PASSWORD:}@placement.pbngqeb.mongodb.net/${MONGODB_DB:review_moderation}?retryWrites=true&w=majority&appName=placement}
+### Authentication and Security
+- User registration and login.
+- JWT-based authentication using access and refresh tokens.
+- BCrypt password hashing.
+- Role-based authorization with `USER` and `MODERATOR` roles.
+- Protected API endpoints.
+- Token refresh support.
+
+### User Features
+- Register and log in securely.
+- Create product reviews.
+- View personal reviews.
+- Submit draft reviews for moderation.
+- Track review statuses and moderation decisions.
+
+### Moderator Features
+- View the moderation dashboard.
+- Access pending and flagged reviews.
+- Approve or reject submitted reviews.
+- Provide reasons for moderation decisions.
+- Manage users and review records.
+
+### Review Management
+- Review lifecycle: `DRAFT → PENDING → APPROVED / REJECTED`.
+- Review validation.
+- Review search and filtering.
+- Soft deletion and moderation history.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Java 21 | Programming language |
+| Spring Boot 4.2.0 | Backend framework |
+| Spring Web MVC | REST API development |
+| Spring Security | Authentication and authorization |
+| Spring Data MongoDB | Database integration |
+| MongoDB Atlas | Cloud database |
+| JWT (JJWT 0.13.0) | Token-based authentication |
+| BCrypt | Password hashing |
+| Maven | Build and dependency management |
+| Swagger / OpenAPI | API documentation |
+| Docker | Deployment |
+| Render | Backend hosting |
+
+## Project Structure
+
+```text
+Review-Moderation_Backend/
+├── src/
+│   ├── main/
+│   │   ├── java/com/reviewmoderation/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── exception/
+│   │   │   ├── model/
+│   │   │   ├── repository/
+│   │   │   ├── security/
+│   │   │   └── service/
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+└── README.md
 ```
-
-### Option 1 — Local `.env` file (recommended, gitignored)
-
-Copy [.env.example](.env.example) to `.env` in the project root and set your password:
-
-```properties
-DB_PASSWORD=your_real_mongodb_atlas_password
-MONGODB_DB=review_moderation
-```
-
-### Option 2 — PowerShell environment variables
-
-```powershell
-$env:DB_PASSWORD = "your_real_mongodb_atlas_password"
-$env:JWT_SECRET = "your_base64_256bit_secret"
-```
-
-> **Important:** `.env` and `application-local.properties` are gitignored. Never commit database passwords or production JWT secrets to GitHub.
-
-## Running the Backend
-
-```powershell
-mvn spring-boot:run
-```
-
-- **API Base URL:** `http://localhost:8080`
-- **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
-- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
-
-On first startup (when no `MODERATOR` exists in MongoDB), `ModeratorInitializer` seeds a default moderator account:
-- Email: `moderator@reviewmoderation.test` (override with `MODERATOR_EMAIL`)
-- Password: `Moderator@123` (override with `MODERATOR_PASSWORD`)
 
 ## API Endpoints
 
-All responses use the standard envelopes:
-- **Success:** `{ "success": true, "message": "...", "data": ..., "timestamp": "..." }`
-- **Error:** `{ "success": false, "message": "...", "status": 400, "path": "...", "timestamp": "...", "errors": { ... } }`
+All protected endpoints require a valid JWT access token in the Authorization header:
 
-### Authentication (`/api/auth`)
+```http
+Authorization: Bearer <access_token>
+```
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Register a new `USER` and receive access + refresh JWTs |
-| POST | `/api/auth/login` | Public | Authenticate user and receive access + refresh JWTs |
-| POST | `/api/auth/refresh` | Public | Exchange a valid `REFRESH` token for new tokens |
-| GET | `/api/auth/me` | Authenticated | Get currently authenticated user's profile |
+### Authentication – `/api/auth`
 
-### User Management (`/api/users`)
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a new USER |
+| POST | `/api/auth/login` | Authenticate and obtain tokens |
+| POST | `/api/auth/refresh` | Refresh authentication tokens |
+| GET | `/api/auth/me` | Get authenticated user details |
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/users/me` | Authenticated | Get current user's profile |
-| GET | `/api/users` | `MODERATOR` | Paginated list of users |
-| POST | `/api/users` | `MODERATOR` | Create a `USER` or `MODERATOR` |
-| GET | `/api/users/{id}` | `MODERATOR` | Get user by ID |
-| PUT | `/api/users/{id}` | `MODERATOR` | Update user's name and email |
-| PUT | `/api/users/{id}/role` | `MODERATOR` | Update user's role (`USER` / `MODERATOR`) |
-| PATCH | `/api/users/{id}/active` | `MODERATOR` | Activate or deactivate a user |
+### User Management – `/api/users`
 
-### Review Management (`/api/reviews`)
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/users/me` | Authenticated |
+| GET | `/api/users` | MODERATOR |
+| POST | `/api/users` | MODERATOR |
+| GET | `/api/users/{id}` | MODERATOR |
+| PUT | `/api/users/{id}` | MODERATOR |
+| PUT | `/api/users/{id}/role` | MODERATOR |
+| PATCH | `/api/users/{id}/active` | MODERATOR |
 
-Lifecycle: `DRAFT` → `PENDING` → (`FLAGGED`) → `APPROVED` / `REJECTED` → `archived` (with `deleted` soft-delete and embedded moderation `history`).
+### Review Management – `/api/reviews`
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/reviews/public` | Public | List approved, non-archived reviews (filterable by `category`, `rating`, `query`) |
-| POST | `/api/reviews` | Authenticated | Create a new `DRAFT` review |
-| GET | `/api/reviews` | Authenticated | Search/filter reviews (`USER` sees own; `MODERATOR` sees all non-deleted) |
-| GET | `/api/reviews/my` | Authenticated | Get logged-in user's reviews |
-| GET | `/api/reviews/by-user/{userId}` | Owner / `MODERATOR` | Get reviews created by a user |
-| GET | `/api/reviews/{id}` | Owner / `MODERATOR` / Public if `APPROVED` | Get single review |
-| PUT | `/api/reviews/{id}` | Creator | Update a `DRAFT` review |
-| POST | `/api/reviews/{id}/submit` | Creator | Submit a `DRAFT` review (`PENDING`) |
-| POST | `/api/reviews/{id}/flag` | Authenticated | Flag a `PENDING` or `APPROVED` review (`FLAGGED`) |
-| DELETE | `/api/reviews/{id}` | Creator (`DRAFT`) / `MODERATOR` | Soft-delete a review |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/reviews/public` | View public approved reviews |
+| POST | `/api/reviews` | Create a review |
+| GET | `/api/reviews` | Search and filter reviews |
+| GET | `/api/reviews/my` | View personal reviews |
+| GET | `/api/reviews/by-user/{userId}` | View reviews by user |
+| GET | `/api/reviews/{id}` | Get a review |
+| PUT | `/api/reviews/{id}` | Update a draft review |
+| POST | `/api/reviews/{id}/submit` | Submit a review for moderation |
+| POST | `/api/reviews/{id}/flag` | Flag a review |
+| DELETE | `/api/reviews/{id}` | Soft-delete a review |
 
-### Moderation (`/api/moderation` — `MODERATOR` only)
+### Moderation – `/api/moderation`
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/moderation/dashboard` | `MODERATOR` | User & review status counts + recent users |
-| GET | `/api/moderation/queue` | `MODERATOR` | Paginated `PENDING` and `FLAGGED` reviews |
-| PATCH | `/api/moderation/reviews/{id}/assign/{moderatorId}` | `MODERATOR` | Assign a review to a moderator |
-| POST | `/api/moderation/reviews/{id}/approve` | `MODERATOR` | Approve a `PENDING` or `FLAGGED` review |
-| POST | `/api/moderation/reviews/{id}/reject` | `MODERATOR` | Reject a `PENDING` or `FLAGGED` review (requires `reason`) |
-| POST | `/api/moderation/reviews/{id}/archive` | `MODERATOR` | Archive an `APPROVED` or `REJECTED` review |
+Moderator access is required.
 
-## Development Roadmap
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/moderation/dashboard` | View moderation dashboard |
+| GET | `/api/moderation/queue` | View pending and flagged reviews |
+| PATCH | `/api/moderation/reviews/{id}/assign/{moderatorId}` | Assign a review |
+| POST | `/api/moderation/reviews/{id}/approve` | Approve a review |
+| POST | `/api/moderation/reviews/{id}/reject` | Reject a review |
+| POST | `/api/moderation/reviews/{id}/archive` | Archive a review |
 
-- [x] MongoDB Atlas configuration
-- [x] User model and repository
-- [x] User registration & login with BCrypt + `AuthenticationManager`
-- [x] Access & Refresh JWT generation and per-request MongoDB validation
-- [x] Spring Security configuration & `GlobalExceptionHandler`
-- [x] Swagger UI configuration with Bearer JWT support
-- [x] Role-based authorization (`USER` and `MODERATOR`)
-- [x] Review management (CRUD, submit, flag, search, soft delete)
-- [x] Review moderation (queue, assign, approve, reject, archive, audit history, dashboard)
-- [x] User management (list, create, update, role change, activate/deactivate)
-- [x] Backend validation and unit/MockMvc tests
+## Local Setup
+
+### Prerequisites
+
+- Java 21 or later
+- MongoDB Atlas account
+- Git
+- Internet connection
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/ArulVisakan/Review-Moderation_Backend.git
+cd Review-Moderation_Backend
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env` and configure your MongoDB Atlas credentials.
+
+Example:
+
+```properties
+DB_PASSWORD=your_mongodb_atlas_password
+MONGODB_DB=review_moderation
+JWT_SECRET=your_base64_encoded_256_bit_secret
+```
+
+Alternatively, configure the variables in PowerShell:
+
+```powershell
+$env:DB_PASSWORD="your_mongodb_atlas_password"
+$env:MONGODB_DB="review_moderation"
+$env:JWT_SECRET="your_base64_encoded_256_bit_secret"
+```
+
+Use your own MongoDB Atlas credentials and a secure JWT secret. Never commit `.env` or production secrets to GitHub.
+
+### 3. Run the application
+
+On Windows PowerShell:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### 4. Access the application
+
+- API Base URL: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+## Deployment
+
+The backend is deployed on **Render** using Docker and connects to MongoDB Atlas.
+
+Production configuration is supplied through environment variables rather than committing sensitive credentials to the repository.
+
+## Security Notes
+
+- Passwords are hashed using BCrypt.
+- Protected endpoints require JWT authentication
